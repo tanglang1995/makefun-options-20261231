@@ -28,6 +28,18 @@ checks the receipt and hands the file to the grader unchanged.
   80% of accepted orders carry the tag `mf1.<commit8>.<n>`.
 - The agent API key stays on the machine that runs the bot. The
   sandbox entrypoint is offline and reads no secrets.
+- Clips are paired: a long clip is sold back in the same size, so
+  the book ends flat and the only cost is the bid-ask spread plus
+  venue fees on a few dollars of premium. That keeps the equity
+  curve near flat, which is what MPPM at gamma 10 rewards: the
+  variance penalty is steep, so a quiet book with the required
+  fills beats a directional lottery ticket.
+- The bind order itself is pinned by the entrypoint checks: a
+  resting BTC-USD limit buy of 0.0001 at price 1, filled quantity
+  zero. If it ever filled it would be an out-of-class crypto fill,
+  so `main.ts` refuses a receipt whose bind order has filled, and
+  also pins the receipt version, log origin and sequence numbers
+  against the order they claim to sign.
 
 ## Running the entrypoint
 
@@ -36,9 +48,10 @@ Node 22 or newer, standard library only:
     mkdir -p out
     MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-It validates the handle, the bind-order nonce and the signed
-receipt, then writes `out/PREDICTED.json` byte-identical to the
-committed copy.
+It validates the handle, the bind-order nonce, size and resting
+state, the signed receipt fields and the race plan caps, then
+writes `out/PREDICTED.json` and reads it back to prove the copy is
+byte-identical to the committed file before it reports success.
 
 Owner: GitHub @tanglang1995, make.fun @lang-tang,
 predicted.gg @xiaoheng-options. The payout wallet is named in
